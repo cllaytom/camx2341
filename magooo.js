@@ -56,14 +56,14 @@ function iniciarDisplay() {
   if (timerInterval) clearInterval(timerInterval);
   displayTempo.style.display = 'block';
   if (modoMidia === 'foto') {
-    displayTempo.innerText = '🖼️ Foto pronta';
+    displayTempo.innerText = `Ruido: ${ruidoAleatorio}`;
     return;
   }
   timerInterval = setInterval(() => {
     if (!selectedVideo || modoMidia !== 'video') return;
     const atual = selectedVideo.currentTime;
     const total = selectedVideo.duration || 0;
-    displayTempo.innerText = `⏱ ${formatarTempo(atual)} / ${formatarTempo(total)}`;
+    displayTempo.innerText = `Tempo: ${formatarTempo(atual)} / ${formatarTempo(total)} | Ruido: ${ruidoAleatorio}`;
   }, 50);
 }
 
