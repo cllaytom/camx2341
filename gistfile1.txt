@@ -148,9 +148,12 @@
     // UI Mobile Otimizada e Compacta
     var F = document.createElement('div');
     F.style.boxSizing = 'border-box';
-    F.style.position = 'fixed';
-    F.style.top = '10px';
-    F.style.right = '10px';
+    F.style.setProperty('position', 'fixed', 'important');
+    F.style.setProperty('top', '10px', 'important');
+    F.style.setProperty('right', '10px', 'important');
+    F.style.setProperty('transform', 'none', 'important');
+    F.style.setProperty('margin', '0', 'important');
+    F.style.overflowAnchor = 'none';
     F.style.width = '164px';
     F.style.maxHeight = 'calc(100vh - 20px)';
     F.style.overflowY = 'auto';
@@ -167,7 +170,7 @@
     F.style.lineHeight = '1.3';
     F.style.boxShadow = '0 14px 32px rgba(0, 0, 0, 0.45)';
     F.style.backdropFilter = 'blur(8px)';
-    document.body.appendChild(F);
+    document.documentElement.appendChild(F);
 
     // Cabeçalho com link clicável
     let isMinimized = false;
