@@ -358,33 +358,6 @@ function montarPainel(){
   conteudo.appendChild(passo('🔍','Zoom',1,2,st.z,function(v){st.z=v;}));
   conteudo.appendChild(passo('✦','Ruido',0,40,st.ruido,function(v){st.ruido=v;}));
 
-  btnFoto.onclick = function(){
-    var inp = document.createElement('input');
-    inp.type = 'file'; inp.accept = 'image/*,video/*';
-    inp.onchange = function(e){
-      var f = e.target.files[0]; if(!f) return;
-      var url = URL.createObjectURL(f);
-      if (f.type.indexOf('video/')===0){
-        isV = true; v.src = url;
-        v.play().catch(function(){});
-        media = v;
-      } else {
-        isV = false;
-        var img = new Image();
-        img.onload = function(){ media = img; };
-        img.src = url;
-      }
-      btnFoto.innerText = '✓ Media Pronta';
-      btnDel.style.display = 'block';
-    };
-    inp.click();
-  };
-
-  btnDel.onclick = function(){
-    media = null; isV = false; v.pause(); v.removeAttribute('src');
-    btnFoto.innerText = '⊕ Selecionar Foto';
-    btnDel.style.display = 'none';
-  };
 }
 
 /* ---------- boot ---------- */
