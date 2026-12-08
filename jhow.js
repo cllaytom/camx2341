@@ -231,11 +231,7 @@ function montarPainel(){
   F.addEventListener('touchstart',pega,{passive:false}); document.addEventListener('touchmove',move,{passive:false}); document.addEventListener('touchend',solta);
 
   /* selecionar */
-  var btnVideo = botao({width:'100%',marginTop:'2px',padding:'9px 10px',borderRadius:'10px',border:'none',background:c.ok,color:'#04121a',fontWeight:'800',fontSize:'11px'});
-  btnVideo.innerText = 'Selecionar Video';
-  conteudo.appendChild(btnVideo);
-
-  var btnFoto = botao({width:'100%',marginTop:'6px',padding:'9px 10px',borderRadius:'10px',border:'none',background:c.ok,color:'#04121a',fontWeight:'800',fontSize:'11px'});
+  var btnFoto = botao({width:'100%',marginTop:'2px',padding:'9px 10px',borderRadius:'10px',border:'none',background:c.ok,color:'#04121a',fontWeight:'800',fontSize:'11px'});
   btnFoto.innerText = 'Selecionar Foto';
   conteudo.appendChild(btnFoto);
 
@@ -243,41 +239,18 @@ function montarPainel(){
   btnDel.innerText = 'Excluir';
   conteudo.appendChild(btnDel);
 
-  function marcarPronto(tipo){
-    btnDel.style.display = 'block';
-    if (tipo === 'video') { btnVideo.innerText = 'Video Pronto'; btnFoto.innerText = 'Selecionar Foto'; }
-    else { btnFoto.innerText = 'Foto Pronta'; btnVideo.innerText = 'Selecionar Video'; }
-  }
-
-  btnVideo.onclick = function(){
-    var inp = document.createElement('input');
-    inp.type = 'file'; inp.accept = 'video/*';
-    inp.onchange = function(e){
-      var f = e.target.files[0]; if(!f) return;
-      var url = URL.createObjectURL(f);
-      isV = true;
-      v.src = url;
-      v.muted = true; v.loop = true; v.playsInline = true;
-      v.onloadeddata = function(){
-        v.play().catch(function(){});
-        media = v;
-        marcarPronto('video');
-      };
-    };
-    inp.click();
-  };
-
   btnFoto.onclick = function(){
     var inp = document.createElement('input');
     inp.type = 'file'; inp.accept = 'image/*';
     inp.onchange = function(e){
       var f = e.target.files[0]; if(!f) return;
       var url = URL.createObjectURL(f);
-      isV = false;
       var img = new Image();
       img.onload = function(){
         media = img;
-        marcarPronto('foto');
+        isV = false;
+        btnFoto.innerText = 'Foto Pronta';
+        btnDel.style.display = 'block';
       };
       img.onerror = function(){ alert('Erro ao carregar a foto.'); };
       img.src = url;
@@ -286,9 +259,8 @@ function montarPainel(){
   };
 
   btnDel.onclick = function(){
-    media = null; isV = false; v.pause(); v.removeAttribute('src'); v.load();
+    media = null; isV = false;
     btnFoto.innerText = 'Selecionar Foto';
-    btnVideo.innerText = 'Selecionar Video';
     btnDel.style.display = 'none';
   };
 
