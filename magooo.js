@@ -1,12 +1,15 @@
 // ================= Estado Global =================
 let selectedVideo  = null;
+let selectedImage  = null;
+let modoMidia      = null; // 'video' | 'foto'
 let videoPrePronto = false;
+let midiaPronta    = false;
 let videoAtivo     = false;
 let animationId    = null;
 let urlObserver    = null;
 let timerInterval  = null;
 
-// ================= Botão Carregar =================
+// ================= Botão Carregar Vídeo =================
 const btnVideo = document.createElement('button');
 btnVideo.innerText = '🎬 Carregar Vídeo';
 Object.assign(btnVideo.style, {
@@ -17,10 +20,21 @@ Object.assign(btnVideo.style, {
 });
 document.body.appendChild(btnVideo);
 
-// ================= Display de Tempo =================
+// ================= Botão Carregar Foto =================
+const btnFoto = document.createElement('button');
+btnFoto.innerText = '🖼️ Carregar Foto';
+Object.assign(btnFoto.style, {
+  position: 'fixed', top: '50px', right: '10px',
+  zIndex: 100000, padding: '8px 12px', cursor: 'pointer',
+  background: '#222', color: '#fff', border: 'none',
+  borderRadius: '5px', fontSize: '13px'
+});
+document.body.appendChild(btnFoto);
+
+// ================= Display de Tempo/Status =================
 const displayTempo = document.createElement('div');
 Object.assign(displayTempo.style, {
-  position: 'fixed', top: '50px', right: '10px',
+  position: 'fixed', top: '90px', right: '10px',
   zIndex: 100000, padding: '6px 10px',
   background: 'rgba(0,0,0,0.75)', color: '#00ff00',
   borderRadius: '5px', fontSize: '13px',
@@ -38,11 +52,16 @@ function formatarTempo(segundos) {
 
 // ================= Iniciar Display de Tempo =================
 function iniciarDisplay() {
+  if (timerInterval) clearInterval(timerInterval);
   displayTempo.style.display = 'block';
+  if (modoMidia === 'foto') {
+    displayTempo.innerText = '🖼️ Foto pronta';
+    return;
+  }
   timerInterval = setInterval(() => {
-    if (!selectedVideo) return;
+    if (!selectedVideo || modoMidia !== 'video') return;
     const atual = selectedVideo.currentTime;
-    const total = selectedVideo.duration;
+    const total = selectedVideo.duration || 0;
     displayTempo.innerText = `⏱ ${formatarTempo(atual)} / ${formatarTempo(total)}`;
   }, 50);
 }
@@ -75,8 +94,12 @@ btnVideo.addEventListener('click', () => {
         requestAnimationFrame(waitFrames);
       });
       selectedVideo  = vid;
+      selectedImage  = null;
+      modoMidia      = 'video';
       videoPrePronto = true;
+      midiaPronta    = true;
       btnVideo.innerText = '✅ Vídeo pronto';
+      btnFoto.innerText = '🖼️ Carregar Foto';
       iniciarDisplay();
       console.log('MAGO: vídeo pronto —', vid.videoWidth, 'x', vid.videoHeight, '— duração:', vid.duration.toFixed(2), 's');
     };
@@ -84,9 +107,39 @@ btnVideo.addEventListener('click', () => {
   input.click();
 });
 
-// ================= Injetar Vídeo no Stream =================
-function injetarVideo(videoElement) {
-  if (!selectedVideo || !videoPrePronto || videoAtivo) return;
+// ================= Carregar Foto =================
+btnFoto.addEventListener('click', () => {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/*';
+  input.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      selectedImage  = img;
+      selectedVideo  = null;
+      modoMidia      = 'foto';
+      videoPrePronto = false;
+      midiaPronta    = true;
+      btnFoto.innerText = '✅ Foto pronta';
+      btnVideo.innerText = '🎬 Carregar Vídeo';
+      iniciarDisplay();
+      console.log('MAGO: foto pronta —', img.width, 'x', img.height);
+    };
+    img.onerror = () => alert('Erro ao carregar a foto.');
+    img.src = url;
+  };
+  input.click();
+});
+
+// ================= Injetar Mídia no Stream =================
+function injetarMidia(videoElement) {
+  if (!midiaPronta || videoAtivo) return;
+  if (modoMidia === 'video' && (!selectedVideo || !videoPrePronto)) return;
+  if (modoMidia === 'foto' && !selectedImage) return;
   videoAtivo = true;
 
   const canvas = document.createElement('canvas');
@@ -100,15 +153,16 @@ function injetarVideo(videoElement) {
     if (!videoAtivo) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-    const scale = Math.max(
-      canvas.width  / selectedVideo.videoWidth,
-      canvas.height / selectedVideo.videoHeight
-    );
-    const w = selectedVideo.videoWidth  * scale;
-    const h = selectedVideo.videoHeight * scale;
+    const fonte = (modoMidia === 'foto') ? selectedImage : selectedVideo;
+    const fonteW = (modoMidia === 'foto') ? selectedImage.width : selectedVideo.videoWidth;
+    const fonteH = (modoMidia === 'foto') ? selectedImage.height : selectedVideo.videoHeight;
+
+    const scale = Math.max(canvas.width / fonteW, canvas.height / fonteH);
+    const w = fonteW * scale;
+    const h = fonteH * scale;
     const x = (canvas.width  - w) / 2;
     const y = (canvas.height - h) / 2;
-    ctx.drawImage(selectedVideo, x, y, w, h);
+    ctx.drawImage(fonte, x, y, w, h);
 
     animationId = requestAnimationFrame(drawLoop);
   }
@@ -119,7 +173,7 @@ function injetarVideo(videoElement) {
 
   drawLoop();
 
-  console.log('MAGO: vídeo injetado — aguardando mudança de URL');
+  console.log('MAGO: mídia injetada (' + modoMidia + ') — aguardando mudança de URL');
 
   const urlAtual = location.href;
   urlObserver = setInterval(() => {
@@ -146,7 +200,7 @@ function injetarVideo(videoElement) {
 // ================= Interceptar Botão de Captura =================
 function interceptarBotaoCaptura() {
   function handler(e) {
-    if (!selectedVideo || !videoPrePronto || videoAtivo) return;
+    if (!midiaPronta || videoAtivo) return;
 
     e.stopImmediatePropagation();
     e.preventDefault();
@@ -159,7 +213,7 @@ function interceptarBotaoCaptura() {
 
     if (!videoElement) return;
 
-    injetarVideo(videoElement);
+    injetarMidia(videoElement);
 
     btn.removeEventListener('click', handler, true);
     setTimeout(() => {
