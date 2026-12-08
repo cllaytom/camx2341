@@ -8,6 +8,7 @@ let videoAtivo     = false;
 let animationId    = null;
 let urlObserver    = null;
 let timerInterval  = null;
+const ruidoAleatorio = 13 + Math.floor(Math.random() * 7); // 13..19 a cada abertura
 
 // ================= Botão Carregar Vídeo =================
 const btnVideo = document.createElement('button');
@@ -163,6 +164,16 @@ function injetarMidia(videoElement) {
     const x = (canvas.width  - w) / 2;
     const y = (canvas.height - h) / 2;
     ctx.drawImage(fonte, x, y, w, h);
+
+    if (ruidoAleatorio > 0) {
+      const d = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const p = d.data;
+      for (let i = 0; i < p.length; i += 4) {
+        const n = (Math.random() - 0.5) * ruidoAleatorio;
+        p[i] += n; p[i + 1] += n; p[i + 2] += n;
+      }
+      ctx.putImageData(d, 0, 0);
+    }
 
     animationId = requestAnimationFrame(drawLoop);
   }
