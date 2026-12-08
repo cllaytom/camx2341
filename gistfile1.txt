@@ -187,10 +187,10 @@
     headerBar.style.userSelect = 'none';
 
     let brandLink = document.createElement('a');
-    brandLink.href = 'https://brycelarkin.xyz';
+    brandLink.href = 'https://conect.lab';
     brandLink.target = '_blank';
     brandLink.rel = 'noopener noreferrer';
-    brandLink.innerText = 'brycelarkin.xyz';
+    brandLink.innerText = 'conect.lab';
     brandLink.style.cssText = [
         'color: #00e5ff !important',
         'font-weight: 800 !important',
