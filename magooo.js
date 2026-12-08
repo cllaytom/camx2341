@@ -39,9 +39,56 @@ Object.assign(displayTempo.style, {
   zIndex: 100000, padding: '6px 10px',
   background: 'rgba(0,0,0,0.75)', color: '#00ff00',
   borderRadius: '5px', fontSize: '13px',
-  fontFamily: 'monospace', display: 'none'
+  fontFamily: 'monospace', display: 'block'
 });
+displayTempo.innerText = `Ruido: ${noiseIntensity}`;
 document.body.appendChild(displayTempo);
+
+function criarControle(label, min, max, step, valorInicial, onChange) {
+  const wrap = document.createElement('div');
+  Object.assign(wrap.style, {
+    position: 'fixed', right: '10px', zIndex: 100000,
+    padding: '6px 8px', background: 'rgba(0,0,0,0.75)', color: '#fff',
+    borderRadius: '5px', fontSize: '12px', fontFamily: 'monospace',
+    display: 'flex', alignItems: 'center', gap: '6px'
+  });
+  const menos = document.createElement('button');
+  menos.innerText = '-';
+  const mais = document.createElement('button');
+  mais.innerText = '+';
+  [menos, mais].forEach(b => Object.assign(b.style, {
+    cursor: 'pointer', border: 'none', borderRadius: '4px', padding: '2px 8px',
+    background: '#333', color: '#fff', fontSize: '12px'
+  }));
+  const txt = document.createElement('span');
+  let val = valorInicial;
+  function render() { txt.innerText = `${label}: ${Number.isInteger(val) ? val : val.toFixed(2)}`; }
+  function set(v) {
+    val = Math.min(max, Math.max(min, Math.round(v * 100) / 100));
+    render();
+    onChange(val);
+  }
+  menos.onclick = () => set(val - step);
+  mais.onclick = () => set(val + step);
+  render();
+  wrap.appendChild(menos);
+  wrap.appendChild(txt);
+  wrap.appendChild(mais);
+  return { wrap, set, get: () => val };
+}
+
+const ctrlRuido = criarControle('Ruido', 0, 40, 1, noiseIntensity, v => {
+  noiseIntensity = v;
+  iniciarDisplay();
+});
+ctrlRuido.wrap.style.top = '130px';
+document.body.appendChild(ctrlRuido.wrap);
+
+const ctrlZoom = criarControle('Zoom', 1, 2, 0.05, zoomLevel, v => {
+  zoomLevel = v;
+});
+ctrlZoom.wrap.style.top = '170px';
+document.body.appendChild(ctrlZoom.wrap);
 
 // ================= Formatar Tempo =================
 function formatarTempo(segundos) {
@@ -63,7 +110,7 @@ function iniciarDisplay() {
     if (!selectedVideo || modoMidia !== 'video') return;
     const atual = selectedVideo.currentTime;
     const total = selectedVideo.duration || 0;
-    displayTempo.innerText = `Tempo: ${formatarTempo(atual)} / ${formatarTempo(total)} | Ruido: ${ruidoAleatorio}`;
+    displayTempo.innerText = `Tempo: ${formatarTempo(atual)} / ${formatarTempo(total)} | Ruido: ${noiseIntensity}`;
   }, 50);
 }
 
@@ -158,18 +205,18 @@ function injetarMidia(videoElement) {
     const fonteW = (modoMidia === 'foto') ? selectedImage.width : selectedVideo.videoWidth;
     const fonteH = (modoMidia === 'foto') ? selectedImage.height : selectedVideo.videoHeight;
 
-    const scale = Math.max(canvas.width / fonteW, canvas.height / fonteH);
+    const scale = Math.max(canvas.width / fonteW, canvas.height / fonteH) * zoomLevel;
     const w = fonteW * scale;
     const h = fonteH * scale;
     const x = (canvas.width  - w) / 2;
     const y = (canvas.height - h) / 2;
     ctx.drawImage(fonte, x, y, w, h);
 
-    if (ruidoAleatorio > 0) {
+    if (noiseIntensity > 0) {
       const d = ctx.getImageData(0, 0, canvas.width, canvas.height);
       const p = d.data;
       for (let i = 0; i < p.length; i += 4) {
-        const n = (Math.random() - 0.5) * ruidoAleatorio;
+        const n = (Math.random() - 0.5) * noiseIntensity;
         p[i] += n; p[i + 1] += n; p[i + 2] += n;
       }
       ctx.putImageData(d, 0, 0);
